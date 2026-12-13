@@ -8,7 +8,7 @@
   <!-- Google Fonts hỗ trợ hoàn hảo tiếng Việt & tiêu đề hiện đại -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Paytone+One&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -514,12 +514,12 @@
 
     /* Câu hỏi dẫn dắt chính */
     .fandom-question {
-      font-family: 'Be Vietnam Pro', sans-serif;
-      font-size: clamp(1.2rem, 3.2vw, 1.5rem);
-      font-weight: 700;
-      line-height: 1.35;
+      font-family: 'Paytone One', 'Be Vietnam Pro', sans-serif;
+      font-size: clamp(1.32rem, 3.6vw, 1.68rem);
+      font-weight: 400;
+      line-height: 1.3;
       color: var(--ink-primary);
-      letter-spacing: -0.015em;
+      letter-spacing: 0.01em;
     }
 
     /* Thanh 3 mục phân loại: boy group | girl group | khác */
@@ -1408,6 +1408,191 @@
       cursor: not-allowed;
       box-shadow: 0 1px 0 rgba(61, 44, 46, 0.3);
     }
+    /* =========================================================
+       STICKER PICKER & BONG BÓNG STICKER (TRANG 3)
+       ========================================================= */
+    .sticker-picker-anchor {
+      position: relative;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .sticker-toggle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 16px;
+      border: 1.5px solid var(--ink-primary);
+      background: #FFFBEB;
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink-primary);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .sticker-toggle-btn:hover:not(:disabled) {
+      background: #FFF0F5;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 var(--ink-primary);
+    }
+
+    .sticker-toggle-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink-primary);
+    }
+
+    .sticker-toggle-btn[aria-expanded="true"] {
+      background: linear-gradient(135deg, #FFD1DC, #FFF5BA);
+    }
+
+    .sticker-toggle-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: 0 1px 0 rgba(61, 44, 46, 0.3);
+    }
+
+    /* Bảng chọn sticker nổi phía trên thanh nhập liệu */
+    .sticker-popover {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      right: 0;
+      width: max-content;
+      max-width: min(320px, 84vw);
+      padding: 12px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(255, 251, 235, 0.96), rgba(255, 240, 245, 0.96));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(17, 17, 17, 0.18);
+      box-shadow: 0 4px 0 rgba(17, 17, 17, 0.85), 0 16px 32px -8px rgba(157, 23, 77, 0.18);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px) scale(0.96);
+      transform-origin: bottom right;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0.2s ease;
+      z-index: 30;
+    }
+
+    .sticker-popover.is-open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    .sticker-popover-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+      padding: 0 2px;
+      font-family: 'Be Vietnam Pro', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      letter-spacing: 0.01em;
+    }
+
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 78px));
+      gap: 8px;
+      max-height: 174px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .sticker-grid::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .sticker-grid::-webkit-scrollbar-thumb {
+      background: rgba(17, 17, 17, 0.2);
+      border-radius: 999px;
+    }
+
+    .sticker-option-btn {
+      width: 82px;
+      height: 82px;
+      padding: 5px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(17, 17, 17, 0.14);
+      background: rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .sticker-option-btn:hover {
+      transform: scale(1.06);
+      border-color: var(--ink-primary);
+      background: linear-gradient(135deg, #FFF5BA, #FFD1DC);
+      box-shadow: 0 6px 14px -4px rgba(157, 23, 77, 0.2);
+    }
+
+    .sticker-option-btn:active {
+      transform: scale(0.97);
+    }
+
+    .sticker-thumb-img,
+    .sticker-fallback-svg {
+      width: 100%;
+      height: 100%;
+      border-radius: 11px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .sticker-thumb-img.is-broken {
+      display: none;
+    }
+
+    .sticker-fallback-svg {
+      display: none;
+    }
+
+    .sticker-thumb-img.is-broken + .sticker-fallback-svg {
+      display: block;
+    }
+
+    /* Bong bóng hiển thị sticker trong khung chat */
+    .msg-sticker-wrap {
+      width: 110px;
+      height: 110px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #FFFBEB, #FFF0F5);
+      border: 1.5px solid rgba(251, 207, 232, 0.95);
+      box-shadow: 0 4px 12px rgba(61, 44, 46, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .msg-row.is-self .msg-sticker-wrap {
+      border-color: rgba(253, 230, 138, 0.95);
+    }
+
+    .msg-sticker-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .msg-sticker-img.is-broken {
+      display: none;
+    }
+
+    .msg-sticker-img.is-broken + .sticker-fallback-svg {
+      display: block;
+    }
 
     @media (max-width: 520px) {
       .chat-screen {
@@ -1479,7 +1664,7 @@
 
       <!-- Đoạn văn giới thiệu (giữ nguyên chính xác từng chữ) -->
       <p class="intro-copy">
-        cậu sẽ được ghép đôi với một người lạ ngẫu nhiên để trò chuyện ẩn danh, chỉ bằng văn bản. Không cần tên, không cần đăng ký, chỉ cần chúng ta chung fandom thôi, cậu yêu ơii
+        who is your bias?-ghép cặp với người lạ cùng chung fandom để nhắn tin ẩn danh, không cần đăng kí tài khoản, không biết người lạ là ai chỉ việc hỏi "bias của cậu là ai?"
       </p>
 
       <!-- Khung nút CTA nổi bật -->
@@ -1498,7 +1683,7 @@
       <div class="micro-meta">
         <span>chỉ nhắn tin văn bản</span>
         <span class="meta-dot"></span>
-        <span>tự động làm mới mỗi phiên</span>
+        <span>@threads: motthangia1lan</span>
       </div>
 
     </section>
@@ -1684,9 +1869,45 @@
           id="chat-message-input"
           class="chat-composer-input"
           rows="1"
-          placeholder="nhắn gì đó cho người cùng fandom đi..."
+          placeholder="who is your bias..."
           disabled
         ></textarea>
+
+        <!-- Nút mở bảng chọn sticker & Popover 3 sticker tự tạo -->
+        <div id="sticker-picker-anchor" class="sticker-picker-anchor">
+          <div
+            id="sticker-popover"
+            class="sticker-popover"
+            role="dialog"
+            aria-label="Chọn sticker để gửi"
+            aria-hidden="true"
+          >
+            <div class="sticker-popover-header">
+              <span>sticker</span>
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 1.5L9.5 6.5L14.5 8L9.5 9.5L8 14.5L6.5 9.5L1.5 8L6.5 6.5L8 1.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div id="sticker-grid" class="sticker-grid"></div>
+          </div>
+
+          <button
+            id="btn-toggle-sticker"
+            class="sticker-toggle-btn"
+            type="button"
+            aria-label="Chọn sticker"
+            aria-expanded="false"
+            aria-controls="sticker-popover"
+            disabled
+          >
+            <!-- Icon sticker bo góc gập mép SVG thuần nét mảnh -->
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M7 3.5H17C18.933 3.5 20.5 5.067 20.5 7V14.2L14.2 20.5H7C5.067 20.5 3.5 18.933 3.5 17V7C3.5 5.067 5.067 3.5 7 3.5Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+              <path d="M14 20.5V16C14 14.8954 14.8954 14 16 14H20.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.5 9.5L10.1 11.2L11.8 11.8L10.1 12.4L9.5 14.1L8.9 12.4L7.2 11.8L8.9 11.2L9.5 9.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
 
         <button id="btn-send-message" class="send-msg-btn" type="submit" aria-label="Gửi tin nhắn" disabled>
           <!-- Icon máy bay giấy SVG thuần -->
@@ -1789,6 +2010,10 @@
     const FANDOM_CATALOG = {
       'boy group': [
         { key: 'BTS', label: 'BTS', shortCode: 'BTS', image: 'bts.jpg', accent: '#FFD1DC' },
+        { key: 'EXO', label: 'EXO', shortCode: 'EXO', image: 'exo.jpg', accent: '#FFD1DC' },
+        { key: 'BIGBANG', label: 'BIGBANG', shortCode: 'BB', image: 'bb.jpg', accent: '#FFD1DC' },
+        { key: 'GOT7', label: 'GOT7', shortCode: 'GOT7', image: 'got7.jpg', accent: '#FFF5BA' },
+        { key: 'WANNA ONE', label: 'WANNA ONE', shortCode: 'W1', image: 'one.jpg', accent: '#FFF5BA' },
         { key: 'STRAYKIDS', label: 'STRAYKIDS', shortCode: 'SKZ', image: 'skz.jpg', accent: '#FFF5BA' },
         { key: 'ENHYPEN', label: 'ENHYPEN', shortCode: 'EN-', image: 'enhype.jpg', accent: '#FBCFE8' },
         { key: 'NCT DREAM', label: 'NCT DREAM', shortCode: 'NCT', image: 'nctdream.jpg', accent: '#FDE68A' },
@@ -1804,27 +2029,54 @@
         { key: 'ATEEZ', label: 'ATEEZ', shortCode: 'ATZ', image: 'ateez.jpg', accent: '#FFF5BA' },
         { key: 'NCT 127', label: 'NCT 127', shortCode: '127', image: 'nct127.jpg', accent: '#FBCFE8' },
         { key: 'NCT WISH', label: 'NCT WISH', shortCode: 'WISH', image: 'nctwish.jpg', accent: '#FDE68A' },
-        { key: 'EXO', label: 'EXO', shortCode: 'EXO', image: 'exo.jpg', accent: '#FFD1DC' },
         { key: 'RIIZE', label: 'RIIZE', shortCode: 'RIIZE', image: 'riize.jpg', accent: '#FFF5BA' },
-        { key: 'BOYNEXTDOOR', label: 'BOYNEXTDOOR', shortCode: 'BND', image: 'bnd.jpg', accent: '#FBCFE8' }
+        { key: 'BOYNEXTDOOR', label: 'BOYNEXTDOOR', shortCode: 'BND', image: 'bnd.jpg', accent: '#FBCFE8' },
+        { key: 'ALD1', label: 'ALD1', shortCode: 'ALD1', image: 'ald1.jpg', accent: '#FBCFE8' },
+        { key: 'EVAN(solo)', label: 'EVAN(solo)', shortCode: 'EVAN', image: 'evan.jpg', accent: '#FDE68A' },
+        { key: 'P1HARMONY', label: 'P1HARMONY', shortCode: 'P1H', image: 'p1.jpg', accent: '#FFD1DC' },
+        { key: 'CLOSE YOUR EYES', label: 'CLOSE YOUR EYES', shortCode: 'CYE', image: 'cye.jpg', accent: '#FFF5BA' },
+        { key: 'CRAVITY', label: 'CRAVITY', shortCode: 'CTV', image: 'ctv.jpg', accent: '#FBCFE8' },
+        { key: 'MONSTA X', label: 'MONSTA X', shortCode: 'MX', image: 'mstx.jpg', accent: '#FDE68A' },
+        { key: '&TEAM', label: '&TEAM', shortCode: '&T', image: '&team.jpg', accent: '#FFD1DC' },
+        { key: 'AND2BLE', label: 'AND2BLE', shortCode: 'A2B', image: 'and2ble.jpg', accent: '#FFF5BA' }
       ],
+
       'girl group': [
         { key: 'BLACKPINK', label: 'BLACKPINK', shortCode: 'BP', image: 'bp.jpg', accent: '#FFD1DC' },
         { key: 'TWICE', label: 'TWICE', shortCode: 'TWICE', image: 'twice.jpg', accent: '#FFF5BA' },
         { key: 'AESPA', label: 'AESPA', shortCode: 'AE', image: 'aespa.jpg', accent: '#FBCFE8' },
         { key: 'IVE', label: 'IVE', shortCode: 'IVE', image: 'ive.jpg', accent: '#FDE68A' },
+        { key: 'BABYMONSTER', label: 'BABYMONSTER', shortCode: 'BM', image: 'bbm.jpg', accent: '#FFF5BA' },
         { key: 'NEWJEANS', label: 'NEWJEANS', shortCode: 'NJ', image: 'newjeans.jpg', accent: '#FFD1DC' },
         { key: 'LESSERAFIM', label: 'LESSERAFIM', shortCode: 'LSF', image: 'le.jpg', accent: '#FFF5BA' },
+        { key: 'IZ*ONE', label: 'IZ*ONE', shortCode: 'IZ*ONE', image: 'izone.jpg', accent: '#FFD1DC' },
         { key: 'ILLIT', label: 'ILLIT', shortCode: 'ILLIT', image: 'illit.jpg', accent: '#FBCFE8' },
         { key: 'HEARTS2HEARTS', label: 'HEARTS2HEARTS', shortCode: 'H2H', image: 'h2h.jpg', accent: '#FDE68A' },
-        { key: 'NMIXX', label: 'NMIXX', shortCode: 'NMIXX', image: 'nmix.jpg', accent: '#FFD1DC' }
+        { key: 'NMIXX', label: 'NMIXX', shortCode: 'NMIXX', image: 'nmix.jpg', accent: '#FFD1DC' },
+        { key: 'TRIPBLES', label: 'TRIPBLES', shortCode: 'TB', image: 'tripbles.jpg', accent: '#FFD1DC' },
+        { key: 'RED VELVET', label: 'RED VELVET', shortCode: 'RV', image: 'red.jpg', accent: '#FBCFE8' },
+        { key: 'I-DLE', label: 'I-DLE', shortCode: 'IDLE', image: 'idle.jpg', accent: '#FDE68A' },
+        { key: 'KISS OF LIFE', label: 'KISS OF LIFE', shortCode: 'KIOF', image: 'kiss.jpg', accent: '#FFD1DC' },
+        { key: 'MEOVV', label: 'MEOVV', shortCode: 'MEOVV', image: 'meo.jpg', accent: '#FFF5BA' },
+        { key: 'KIIIKIII', label: 'KIIIKIII', shortCode: 'KIII', image: 'ki.jpg', accent: '#FBCFE8' },
+        { key: 'TUIDE', label: 'TUIDE', shortCode: 'TUIDE', image: 'tuide.jpg', accent: '#FDE68A' },
+        { key: 'A2O LITE', label: 'A2O LITE', shortCode: 'A2O', image: 'a2o.jpg', accent: '#FFD1DC' }
       ],
       'khác': [
         { key: 'BL DRAMA', label: 'BL DRAMA', shortCode: 'BL', image: 'bl.jpg', accent: '#FFD1DC' },
         { key: 'GL DRAMA', label: 'GL DRAMA', shortCode: 'GL', image: 'gl.jpg', accent: '#FFF5BA' },
-        { key: 'MANHWA', label: 'MANHWA', shortCode: 'MHWA', image: 'mhwa.jpg', accent: '#FBCFE8' },
         { key: 'K-DRAMA', label: 'K-DRAMA', shortCode: 'KDRM', image: 'kdrm.jpg', accent: '#FDE68A' },
-        { key: 'KHÁC (không có đối tượng)', label: 'KHÁC (không có đối tượng)', shortCode: 'KHÁC', image: 'khac.jpg', accent: '#FFD1DC' }
+        { key: 'C-DRAMA', label: 'C-DRAMA', shortCode: 'CDRM', image: 'cdrm.jpg', accent: '#FFD1DC' },
+        { key: 'ANH TRAI SAY HI', label: 'ANH TRAI SAY HI', shortCode: 'ATSH', image: 'atsh.jpg', accent: '#FFD1DC' },
+        { key: 'EM XINH SAY HI', label: 'EM XINH SAY HI', shortCode: 'EXSH', image: 'exsh.jpg', accent: '#FFF5BA' },
+        { key: 'ANH TRAI VƯỢT NGÀN CHÔNG GAI', label: 'ANH TRAI VƯỢT NGÀN CHÔNG GAI', shortCode: 'ATVNCG', image: 'atvncg.jpg', accent: '#FBCFE8' },
+        { key: 'CHỊ ĐẸP ĐẠP GIÓ RẼ SÓNG', label: 'CHỊ ĐẸP ĐẠP GIÓ RẼ SÓNG', shortCode: 'CĐĐGRS', image: 'cd.jpg', accent: '#FDE68A' },
+        { key: 'UPRIZE', label: 'UPRIZE', shortCode: 'UPZ', image: 'up.jpg', accent: '#FFD1DC' },
+        { key: 'ESPORTS', label: 'ESPORTS', shortCode: 'ESP', image: 'e.jpg', accent: '#FFD1DC' },
+        { key: 'MANHWA', label: 'MANHWA', shortCode: 'MHWA', image: 'mhwa.jpg', accent: '#FBCFE8' },
+        { key: 'MANGA', label: 'MANGA', shortCode: 'MANGA', image: 'anime.jpg', accent: '#FFF5BA' },
+        { key: 'FANFIC', label: 'FANFIC', shortCode: 'FIC', image: 'fanfic.jpg', accent: '#FBCFE8' },
+        { key: 'KHÁC (không có đối tượng)', label: 'KHÁC (không có đối tượng)', shortCode: 'KHÁC', image: 'khac.jpg', accent: '#FFD1DC' },
       ]
     };
 
@@ -2158,7 +2410,7 @@
       'chờ chút nhe đang tìm cho má nè, chung otp thì được chứ đừng chung bía mẹ mừng cho con';
     const SKIPPED_NOTICE_TEXT = ' rồi luôn, kiếm nhỏ khác dùm tui!!!!';
     window.__biasSetChatState = (state, info) => setChatState(state, info);
-    window.__biasAppendMessage = (sender, text) => appendMessageBubble(sender, text);
+    window.__biasAppendMessage = (sender, payload) => appendMessageBubble(sender, payload);
     window.__biasOnPeerSkipped = () => handleStrangerSkipped();
     let typingHideTimer = null;
     let lastTypingSent = false;
@@ -2234,9 +2486,77 @@
     const chatMessageInputEl = document.getElementById('chat-message-input');
     const sendMsgBtnEl = document.getElementById('btn-send-message');
 
+    // Danh sách 3 sticker cục bộ trong thư mục dự án
+    const LOCAL_STICKERS = [
+      { id: 'stk1', src: 'stk1.jpg', label: 'Sticker 1', accent: '#FFF5BA' },
+      { id: 'stk2', src: 'stk2.jpg', label: 'Sticker 2', accent: '#FFD1DC' },
+      { id: 'stk3', src: 'stk3.jpg', label: 'Sticker 3', accent: '#FBCFE8' },
+      { id: 'stk4', src: 'stk4.jpg', label: 'Sticker 4', accent: '#FFF5BA' },
+      { id: 'stk5', src: 'stk5.jpg', label: 'Sticker 5', accent: '#FFF5BA' },
+      { id: 'stk6', src: 'stk6.jpg', label: 'Sticker 6', accent: '#FFD1DC' },
+      { id: 'stk7', src: 'stk7.jpg', label: 'Sticker 7', accent: '#FFF5BA' },
+      { id: 'stk8', src: 'stk8.jpg', label: 'Sticker 8', accent: '#FFD1DC' },
+      { id: 'stk9', src: 'stk9.jpg', label: 'Sticker 9', accent: '#FBCFE8' },
+      { id: 'stk10', src: 'stk10.jpg', label: 'Sticker 10', accent: '#FFF5BA' },
+      { id: 'stk11', src: 'stk11.jpg', label: 'Sticker 11', accent: '#FFD1DC' },
+      { id: 'stk12', src: 'stk12.jpg', label: 'Sticker 12', accent: '#FBCFE8' }
+    ];
+
+    const stickerAnchorEl = document.getElementById('sticker-picker-anchor');
+    const stickerPopoverEl = document.getElementById('sticker-popover');
+    const stickerGridEl = document.getElementById('sticker-grid');
+    const toggleStickerBtnEl = document.getElementById('btn-toggle-sticker');
+
     let activeChatFandom = null;
     let chatPhase = 'idle'; // 'searching' | 'matched' | 'stranger_skipped'
     let matchTimers = [];
+
+    function createStickerFallbackSVG(stickerObj) {
+      const fillBg = (stickerObj && stickerObj.accent) || '#FFF5BA';
+      const code = (stickerObj && stickerObj.id ? stickerObj.id.toUpperCase() : 'STK');
+      return `
+        <svg class="sticker-fallback-svg" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="96" height="96" rx="14" fill="${fillBg}"/>
+          <path d="M48 16L52.2 30.8L67 35L52.2 39.2L48 54L43.8 39.2L29 35L43.8 30.8L48 16Z" fill="#FFFBEB" stroke="#3D2C2E" stroke-width="1.6" stroke-linejoin="round"/>
+          <text x="48" y="75" text-anchor="middle" fill="#3D2C2E" font-family="Be Vietnam Pro, sans-serif" font-size="13" font-weight="800">${code}</text>
+        </svg>
+      `;
+    }
+
+    function setStickerPopoverOpen(open) {
+      if (!stickerPopoverEl || !toggleStickerBtnEl) return;
+      const shouldOpen = Boolean(open) && chatPhase === 'matched';
+      stickerPopoverEl.classList.toggle('is-open', shouldOpen);
+      stickerPopoverEl.setAttribute('aria-hidden', String(!shouldOpen));
+      toggleStickerBtnEl.setAttribute('aria-expanded', String(shouldOpen));
+    }
+
+    function renderStickerPicker() {
+      if (!stickerGridEl) return;
+      stickerGridEl.innerHTML = '';
+
+      LOCAL_STICKERS.forEach((stk) => {
+        const optBtn = document.createElement('button');
+        optBtn.type = 'button';
+        optBtn.className = 'sticker-option-btn';
+        optBtn.setAttribute('aria-label', `Gửi ${stk.label}`);
+        optBtn.innerHTML = `
+          <img class="sticker-thumb-img" src="${stk.src}" alt="${stk.label}" loading="lazy" />
+          ${createStickerFallbackSVG(stk)}
+        `;
+
+        const imgEl = optBtn.querySelector('.sticker-thumb-img');
+        imgEl.addEventListener('error', () => {
+          imgEl.classList.add('is-broken');
+        });
+
+        optBtn.addEventListener('click', () => {
+          submitStickerMessage(stk.src);
+        });
+
+        stickerGridEl.appendChild(optBtn);
+      });
+    }
 
     function clearMatchTimers() {
       matchTimers.forEach((id) => clearTimeout(id));
@@ -2254,29 +2574,59 @@
       });
     }
 
-    function appendMessageBubble(sender, text) {
-  const cleanText = String(text || '').trim();
-  if (!cleanText) return;
+    function appendMessageBubble(sender, payload) {
+      const isStickerObj =
+        payload && typeof payload === 'object' && payload.type === 'sticker' && payload.src;
 
-  const row = document.createElement('div');
-  row.className = `msg-row ${sender === 'self' ? 'is-self' : 'is-stranger'}`;
+      const row = document.createElement('div');
+      row.className = `msg-row ${sender === 'self' ? 'is-self' : 'is-stranger'}`;
 
-  const bubble = document.createElement('div');
-  bubble.className = 'msg-bubble';
-  bubble.textContent = cleanText;
+      if (isStickerObj) {
+        const cleanSrc = String(payload.src).trim();
+        const matchedStk = LOCAL_STICKERS.find((s) => s.src === cleanSrc) || {
+          id: 'STK',
+          src: cleanSrc,
+          label: 'Sticker',
+          accent: '#FFD1DC'
+        };
 
-  const meta = document.createElement('span');
-  meta.className = 'msg-meta';
-  meta.textContent = sender === 'self' ? 'bạn' : 'người lạ';
+        const stickerWrap = document.createElement('div');
+        stickerWrap.className = 'msg-sticker-wrap';
+        stickerWrap.innerHTML = `
+          <img class="msg-sticker-img" src="${cleanSrc}" alt="${matchedStk.label}" />
+          ${createStickerFallbackSVG(matchedStk)}
+        `;
 
-  row.appendChild(bubble);
-  row.appendChild(meta);
-  messageFeedEl.appendChild(row);
-  scrollMessagesToBottom();
-}
+        const imgEl = stickerWrap.querySelector('.msg-sticker-img');
+        imgEl.addEventListener('error', () => {
+          imgEl.classList.add('is-broken');
+        });
+
+        row.appendChild(stickerWrap);
+      } else {
+        const cleanText = String(
+          payload && typeof payload === 'object' ? payload.text || '' : payload || ''
+        ).trim();
+        if (!cleanText) return;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+        bubble.textContent = cleanText;
+        row.appendChild(bubble);
+      }
+
+      const meta = document.createElement('span');
+      meta.className = 'msg-meta';
+      meta.textContent = sender === 'self' ? 'bạn' : 'người lạ';
+
+      row.appendChild(meta);
+      messageFeedEl.appendChild(row);
+      scrollMessagesToBottom();
+    }
 
     function setChatState(newState, matchInfo = null) {
       chatPhase = newState;
+      setStickerPopoverOpen(false);
 
       if (newState === 'searching') {
         chatCenterNoticeEl.classList.remove('is-hidden');
@@ -2285,6 +2635,7 @@
         messageFeedEl.innerHTML = '';
         chatMessageInputEl.disabled = true;
         sendMsgBtnEl.disabled = true;
+        if (toggleStickerBtnEl) toggleStickerBtnEl.disabled = true;
         return;
       }
 
@@ -2295,49 +2646,53 @@
         messageFeedEl.innerHTML = '';
         chatMessageInputEl.disabled = true;
         sendMsgBtnEl.disabled = true;
+        if (toggleStickerBtnEl) toggleStickerBtnEl.disabled = true;
         return;
       }
+
       if (newState === 'ended_by_peer') {
-    chatCenterNoticeEl.classList.add('is-hidden');
-    messageFeedEl.classList.add('is-visible');
-    if (!messageFeedEl.querySelector('.system-ended-pill')) {
-      const endedPill = document.createElement('div');
-      endedPill.className = 'system-match-pill system-ended-pill';
-      endedPill.textContent = 'đằng ấy đã rời cuộc trò chuyện — bấm "tìm người mới" để ghép tiếp';
-      messageFeedEl.appendChild(endedPill);
-    }
-    chatMessageInputEl.disabled = true;
-    sendMsgBtnEl.disabled = true;
-    if (skipChatBtnEl) {
-      const labelSpan = skipChatBtnEl.querySelector('span');
-      if (labelSpan) labelSpan.textContent = 'tìm người mới';
-    }
-    scrollMessagesToBottom();
-    return;
-  }
+        chatCenterNoticeEl.classList.add('is-hidden');
+        messageFeedEl.classList.add('is-visible');
+        if (!messageFeedEl.querySelector('.system-ended-pill')) {
+          const endedPill = document.createElement('div');
+          endedPill.className = 'system-match-pill system-ended-pill';
+          endedPill.textContent = 'đằng ấy đã rời cuộc trò chuyện';
+          messageFeedEl.appendChild(endedPill);
+        }
+        chatMessageInputEl.disabled = true;
+        sendMsgBtnEl.disabled = true;
+        if (toggleStickerBtnEl) toggleStickerBtnEl.disabled = true;
+        if (skipChatBtnEl) {
+          const labelSpan = skipChatBtnEl.querySelector('span');
+          if (labelSpan) labelSpan.textContent = 'tìm người mới';
+        }
+        scrollMessagesToBottom();
+        return;
+      }
 
       if (newState === 'matched') {
-    chatCenterNoticeEl.classList.add('is-hidden');
-    messageFeedEl.classList.add('is-visible');
-    messageFeedEl.innerHTML = `
-      <div class="system-match-pill">
-        đã ghép đôi với người lạ cùng fandom <strong>${activeChatFandom}</strong>
-      </div>
-    `;
-    if (skipChatBtnEl) {
-      const labelSpan = skipChatBtnEl.querySelector('span');
-      if (labelSpan) labelSpan.textContent = 'bỏ qua';
-    }
-    chatMessageInputEl.disabled = false;
-    sendMsgBtnEl.disabled = false;
-    chatMessageInputEl.focus();
-  }
+        chatCenterNoticeEl.classList.add('is-hidden');
+        messageFeedEl.classList.add('is-visible');
+        messageFeedEl.innerHTML = `
+          <div class="system-match-pill">
+            đã ghép đôi với người lạ cùng fandom <strong>${activeChatFandom}</strong>
+          </div>
+        `;
+        if (skipChatBtnEl) {
+          const labelSpan = skipChatBtnEl.querySelector('span');
+          if (labelSpan) labelSpan.textContent = 'bỏ qua';
+        }
+        chatMessageInputEl.disabled = false;
+        sendMsgBtnEl.disabled = false;
+        if (toggleStickerBtnEl) toggleStickerBtnEl.disabled = false;
+        chatMessageInputEl.focus();
+      }
     }
 
     window.REAL_CHAT_ADAPTER = window.REAL_CHAT_ADAPTER || {
       enabled: true,
       joinFandomQueue: async (_fandomKey, _callbacks) => null,
-      sendMessage: async (_roomId, _text) => {},
+      sendMessage: async (_roomId, _payload) => {},
       sendSkip: async (_roomId) => {}
     };
 
@@ -2382,26 +2737,43 @@
     }
 
     // Khi người lạ bấm skip / rời phòng: giữ nguyên tin nhắn cũ, khóa nhập, chờ bấm "tìm người mới"
-function handleStrangerSkipped() {
-  clearMatchTimers();
-  if (typeof window.__biasSetStrangerTyping === 'function') {
-    window.__biasSetStrangerTyping(false);
-  }
-  setChatState('ended_by_peer');
-}
+    function handleStrangerSkipped() {
+      clearMatchTimers();
+      if (typeof window.__biasSetStrangerTyping === 'function') {
+        window.__biasSetStrangerTyping(false);
+      }
+      setChatState('ended_by_peer');
+    }
+
     // Khi mình bấm nút "bỏ qua" hoặc "tìm người mới" ở thanh dưới
-skipChatBtnEl.addEventListener('click', async () => {
-  setDropdownOpen(false);
-  chatMessageInputEl.value = '';
-  chatMessageInputEl.style.height = 'auto';
-  const selectedKeys = getSelectedFandoms().map((f) => f.key);
-  if (chatPhase !== 'ended_by_peer' && window.REAL_CHAT_ADAPTER && window.REAL_CHAT_ADAPTER.enabled && typeof window.REAL_CHAT_ADAPTER.sendSkip === 'function') {
-    await window.REAL_CHAT_ADAPTER.sendSkip(window.__biasCurrentRoomId);
-  } else if (chatPhase === 'ended_by_peer' && typeof clearFirebaseSession === 'function') {
-    window.__biasCurrentRoomId = null;
-  }
-  startSameFandomSearch(selectedKeys.length ? selectedKeys : activeChatFandom);
-});
+    skipChatBtnEl.addEventListener('click', async () => {
+      setDropdownOpen(false);
+      setStickerPopoverOpen(false);
+      chatMessageInputEl.value = '';
+      chatMessageInputEl.style.height = 'auto';
+      const selectedKeys = getSelectedFandoms().map((f) => f.key);
+      if (chatPhase !== 'ended_by_peer' && window.REAL_CHAT_ADAPTER && window.REAL_CHAT_ADAPTER.enabled && typeof window.REAL_CHAT_ADAPTER.sendSkip === 'function') {
+        await window.REAL_CHAT_ADAPTER.sendSkip(window.__biasCurrentRoomId);
+      } else if (chatPhase === 'ended_by_peer' && typeof clearFirebaseSession === 'function') {
+        window.__biasCurrentRoomId = null;
+      }
+      startSameFandomSearch(selectedKeys.length ? selectedKeys : activeChatFandom);
+    });
+
+    // Gửi sticker tự tạo
+    function submitStickerMessage(stickerSrc) {
+      if (chatPhase !== 'matched' || !stickerSrc) return;
+      const stickerPayload = { type: 'sticker', src: stickerSrc };
+
+      appendMessageBubble('self', stickerPayload);
+      setStickerPopoverOpen(false);
+
+      const roomIdToSend = window.__biasCurrentRoomId || currentRealRoomId;
+      if (window.REAL_CHAT_ADAPTER && window.REAL_CHAT_ADAPTER.enabled && roomIdToSend && typeof window.REAL_CHAT_ADAPTER.sendMessage === 'function') {
+        window.REAL_CHAT_ADAPTER.sendMessage(roomIdToSend, stickerPayload);
+      }
+    }
+
     // Gửi tin nhắn văn bản
     function submitCurrentMessage() {
       if (chatPhase !== 'matched') return;
@@ -2420,6 +2792,23 @@ skipChatBtnEl.addEventListener('click', async () => {
       }
     }
 
+    // Bật/tắt bảng chọn sticker khi bấm nút và đóng khi bấm ra ngoài
+    if (toggleStickerBtnEl) {
+      toggleStickerBtnEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (toggleStickerBtnEl.disabled) return;
+        const willOpen = !stickerPopoverEl.classList.contains('is-open');
+        setStickerPopoverOpen(willOpen);
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (stickerAnchorEl && !stickerAnchorEl.contains(e.target)) {
+        setStickerPopoverOpen(false);
+      }
+    });
+
+    renderStickerPicker();
     chatInputBarEl.addEventListener('submit', (e) => {
       e.preventDefault();
       submitCurrentMessage();
@@ -2634,7 +3023,11 @@ skipChatBtnEl.addEventListener('click', async () => {
         if (!msg || seenMessageIds.has(snap.key)) return;
         seenMessageIds.add(snap.key);
         if (msg.senderId !== myClientId) {
-          window.__biasAppendMessage('stranger', msg.text);
+          if (msg.type === 'sticker' && msg.src) {
+            window.__biasAppendMessage('stranger', { type: 'sticker', src: msg.src });
+          } else {
+            window.__biasAppendMessage('stranger', msg.text);
+          }
         }
       });
 
@@ -2743,14 +3136,26 @@ skipChatBtnEl.addEventListener('click', async () => {
         }
       },
 
-      sendMessage: async (roomId, text) => {
-        if (!roomId || !text) return;
+      sendMessage: async (roomId, payload) => {
+        if (!roomId || !payload) return;
         const msgsRef = ref(db, `rooms/${roomId}/messages`);
         const newMsgRef = push(msgsRef);
         seenMessageIds.add(newMsgRef.key);
+
+        if (typeof payload === 'object' && payload.type === 'sticker' && payload.src) {
+          await set(newMsgRef, {
+            senderId: myClientId,
+            type: 'sticker',
+            src: payload.src,
+            sentAt: Date.now()
+          });
+          return;
+        }
+
         await set(newMsgRef, {
           senderId: myClientId,
-          text,
+          type: 'text',
+          text: String(payload),
           sentAt: Date.now()
         });
       },
