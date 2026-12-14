@@ -1883,7 +1883,7 @@
             aria-hidden="true"
           >
             <div class="sticker-popover-header">
-              <span>sticker</span>
+              <span>sticker fandom</span>
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <path d="M8 1.5L9.5 6.5L14.5 8L9.5 9.5L8 14.5L6.5 9.5L1.5 8L6.5 6.5L8 1.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
               </svg>
@@ -2053,7 +2053,7 @@
         { key: 'ILLIT', label: 'ILLIT', shortCode: 'ILLIT', image: 'illit.jpg', accent: '#FBCFE8' },
         { key: 'HEARTS2HEARTS', label: 'HEARTS2HEARTS', shortCode: 'H2H', image: 'h2h.jpg', accent: '#FDE68A' },
         { key: 'NMIXX', label: 'NMIXX', shortCode: 'NMIXX', image: 'nmix.jpg', accent: '#FFD1DC' },
-        { key: 'TRIPBLES', label: 'TRIPBLES', shortCode: 'TB', image: 'tripbles.jpg', accent: '#FFD1DC' },
+        { key: 'TRIPLES', label: 'TRIPLES', shortCode: 'TB', image: 'tripbles.jpg', accent: '#FFD1DC' },
         { key: 'RED VELVET', label: 'RED VELVET', shortCode: 'RV', image: 'red.jpg', accent: '#FBCFE8' },
         { key: 'I-DLE', label: 'I-DLE', shortCode: 'IDLE', image: 'idle.jpg', accent: '#FDE68A' },
         { key: 'KISS OF LIFE', label: 'KISS OF LIFE', shortCode: 'KIOF', image: 'kiss.jpg', accent: '#FFD1DC' },
@@ -2673,9 +2673,13 @@
       if (newState === 'matched') {
         chatCenterNoticeEl.classList.add('is-hidden');
         messageFeedEl.classList.add('is-visible');
+        const matchedText =
+          matchInfo && Array.isArray(matchInfo.sharedGroups) && matchInfo.sharedGroups.length
+            ? matchInfo.sharedGroups.join(', ')
+            : (matchInfo && matchInfo.fandom) || activeChatFandom || '';
         messageFeedEl.innerHTML = `
           <div class="system-match-pill">
-            đã ghép đôi với người lạ cùng fandom <strong>${activeChatFandom}</strong>
+            đã ghép đôi (trùng nhóm: <strong>${matchedText}</strong>)
           </div>
         `;
         if (skipChatBtnEl) {
@@ -2688,7 +2692,6 @@
         chatMessageInputEl.focus();
       }
     }
-
     window.REAL_CHAT_ADAPTER = window.REAL_CHAT_ADAPTER || {
       enabled: true,
       joinFandomQueue: async (_fandomKey, _callbacks) => null,
@@ -2754,7 +2757,7 @@
       const selectedKeys = getSelectedFandoms().map((f) => f.key);
       if (chatPhase !== 'ended_by_peer' && window.REAL_CHAT_ADAPTER && window.REAL_CHAT_ADAPTER.enabled && typeof window.REAL_CHAT_ADAPTER.sendSkip === 'function') {
         await window.REAL_CHAT_ADAPTER.sendSkip(window.__biasCurrentRoomId);
-      } else if (chatPhase === 'ended_by_peer' && typeof clearFirebaseSession === 'function') {
+      } else {
         window.__biasCurrentRoomId = null;
       }
       startSameFandomSearch(selectedKeys.length ? selectedKeys : activeChatFandom);
@@ -2901,11 +2904,6 @@
       });
 
       startSameFandomSearch(fandomKey);
-      if (matchInfo && matchInfo.strictFilter && chatFandomLabelEl) {
-        chatFandomLabelEl.textContent = Array.isArray(matchInfo.fandoms)
-          ? matchInfo.fandoms.join(' · ')
-          : matchInfo.fandom;
-      }
     }
     // Khởi tạo lưới 5 nhóm khi tải trang
     renderFandomGrid();
@@ -2918,7 +2916,7 @@
       ref,
       set,
       push,
-      update,
+      get,
       remove,
       onValue,
       onChildAdded,
@@ -2935,126 +2933,269 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-    const myClientId = `u_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const myPresenceRef = ref(db, `presence/${myClientId}`);
-    set(myPresenceRef, {
-      clientId: myClientId,
-      joinedAt: Date.now()
-    }).catch(() => {});
+    const myPresenceId = `p_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const myPresenceRef = ref(db, `presence/${myPresenceId}`);
+
+    set(myPresenceRef, { joinedAt: Date.now() }).catch(() => {});
     onDisconnect(myPresenceRef).remove().catch(() => {});
 
     onValue(ref(db, 'presence'), (snap) => {
-      const presenceMap = snap.val() || {};
-      const activeCount = Object.keys(presenceMap).length;
+      const activeCount = Object.keys(snap.val() || {}).length;
       if (typeof window.__biasSetOnlineCount === 'function') {
         window.__biasSetOnlineCount(activeCount);
       }
     });
 
-    let activeRoomRef = null;
-    let activeQueueRef = null;
-    let stopQueueWatch = null;
-    let stopRoomWatch = null;
-    let stopMessagesWatch = null;
-    let stopTypingWatch = null;
-    let activeTypingRef = null;
-    const seenMessageIds = new Set();
+    window.addEventListener('beforeunload', () => {
+      remove(myPresenceRef).catch(() => {});
+    });
 
-    function hasAtLeastOneCommonGroup(listA = [], listB = []) {
-      const setB = new Set(listB);
-      return listA.some((item) => setB.has(item));
+    // =========================================================
+    // DỰ PHÒNG LỚP 2: FIREBASE CHAT (KHI ABLY HẾT QUOTA / LỖI)
+    // =========================================================
+    let fbUnsubscribes = [];
+    let fbMatchedRoomId = null;
+    let fbMyQueueRef = null;
+
+    function cleanupFirebaseChat() {
+      fbUnsubscribes.forEach((unsub) => {
+        try { if (typeof unsub === 'function') unsub(); } catch (_) {}
+      });
+      fbUnsubscribes = [];
+      if (fbMyQueueRef) {
+        remove(fbMyQueueRef).catch(() => {});
+        fbMyQueueRef = null;
+      }
+      fbMatchedRoomId = null;
     }
 
-    function clearFirebaseSession() {
-      if (typeof stopTypingWatch === 'function') { stopTypingWatch(); stopTypingWatch = null; }
-      if (activeTypingRef) {
-        remove(activeTypingRef).catch(() => {});
-        activeTypingRef = null;
-      }
-      if (typeof window.__biasSetStrangerTyping === 'function') {
-        window.__biasSetStrangerTyping(false);
-      }
-      if (typeof stopQueueWatch === 'function') { stopQueueWatch(); stopQueueWatch = null; }
-      if (typeof stopRoomWatch === 'function') { stopRoomWatch(); stopRoomWatch = null; }
-      if (typeof stopMessagesWatch === 'function') { stopMessagesWatch(); stopMessagesWatch = null; }
-      seenMessageIds.clear();
-
-      if (activeQueueRef) {
-        onDisconnect(activeQueueRef).cancel().catch(() => {});
-        remove(activeQueueRef).catch(() => {});
-        activeQueueRef = null;
-      }
-      activeRoomRef = null;
-    }
-
-    async function enterMatchedRoom(roomId, sharedGroups) {
-      if (typeof stopQueueWatch === 'function') { stopQueueWatch(); stopQueueWatch = null; }
-      if (activeQueueRef) {
-        onDisconnect(activeQueueRef).cancel().catch(() => {});
-        await remove(activeQueueRef).catch(() => {});
-        activeQueueRef = null;
-      }
-
+    function attachToFirebaseRoom(roomId, sharedGroups, clientId) {
+      cleanupFirebaseChat();
+      fbMatchedRoomId = roomId;
       window.__biasCurrentRoomId = roomId;
-      const roomRef = ref(db, `rooms/${roomId}`);
-      activeRoomRef = roomRef;
-      seenMessageIds.clear();
 
-      const matchedLabel = sharedGroups && sharedGroups.length
+      const label = sharedGroups && sharedGroups.length
         ? sharedGroups.join(' · ')
         : (window.__biasSelectedFandoms || []).join(' · ');
 
-      window.__biasSetChatState('matched', {
-        fandom: matchedLabel,
-        sharedGroups
-      });
-
-      const msgFeed = document.getElementById('message-feed');
-      if (msgFeed && sharedGroups && sharedGroups.length) {
-        const pill = msgFeed.querySelector('.system-match-pill');
-        if (pill) {
-          pill.innerHTML = `đã ghép đôi (trùng nhóm: <strong>${sharedGroups.join(', ')}</strong>)`;
-        }
+      if (typeof window.__biasSetChatState === 'function') {
+        window.__biasSetChatState('matched', { fandom: label, sharedGroups });
       }
 
-      const msgsRef = ref(db, `rooms/${roomId}/messages`);
-      stopMessagesWatch = onChildAdded(msgsRef, (snap) => {
-        const msg = snap.val();
-        if (!msg || seenMessageIds.has(snap.key)) return;
-        seenMessageIds.add(snap.key);
-        if (msg.senderId !== myClientId) {
-          if (msg.type === 'sticker' && msg.src) {
-            window.__biasAppendMessage('stranger', { type: 'sticker', src: msg.src });
-          } else {
-            window.__biasAppendMessage('stranger', msg.text);
+      const statusRef = ref(db, `fallback_rooms/${roomId}/status`);
+      onDisconnect(statusRef).update({ skippedBy: clientId }).catch(() => {});
+
+      const msgsRef = ref(db, `fallback_rooms/${roomId}/messages`);
+      const unsubMsgs = onChildAdded(msgsRef, (snap) => {
+        const msg = snap.val() || {};
+        if (msg.senderId === clientId) return;
+        if (msg.type === 'sticker' && msg.src && typeof window.__biasAppendMessage === 'function') {
+          window.__biasAppendMessage('stranger', { type: 'sticker', src: msg.src });
+        } else if (msg.text && typeof window.__biasAppendMessage === 'function') {
+          window.__biasAppendMessage('stranger', msg.text);
+        }
+      });
+
+      const unsubStatus = onValue(statusRef, (snap) => {
+        const st = snap.val() || {};
+        if (st.skippedBy && st.skippedBy !== clientId) {
+          cleanupFirebaseChat();
+          window.__biasCurrentRoomId = null;
+          if (typeof window.__biasOnPeerSkipped === 'function') {
+            window.__biasOnPeerSkipped();
           }
+          return;
+        }
+        if (typeof window.__biasSetStrangerTyping === 'function') {
+          const peerTyping = Object.entries(st.typing || {}).some(
+            ([uid, val]) => uid !== clientId && Boolean(val)
+          );
+          window.__biasSetStrangerTyping(peerTyping);
         }
       });
 
-      stopRoomWatch = onValue(roomRef, (snap) => {
-        const data = snap.val();
-        if (!data) return;
-        if (data.status === 'skipped' && data.skippedBy && data.skippedBy !== myClientId) {
-      if (typeof stopTypingWatch === 'function') { stopTypingWatch(); stopTypingWatch = null; }
-      if (activeTypingRef) {
-        remove(activeTypingRef).catch(() => {});
-        activeTypingRef = null;
-      }
-      if (typeof stopRoomWatch === 'function') { stopRoomWatch(); stopRoomWatch = null; }
-      if (typeof stopMessagesWatch === 'function') { stopMessagesWatch(); stopMessagesWatch = null; }
-      activeRoomRef = null;
-      window.__biasCurrentRoomId = null;
-      window.__biasOnPeerSkipped();
+      fbUnsubscribes.push(unsubMsgs, unsubStatus);
     }
+
+    window.__FIREBASE_FALLBACK_CHAT = {
+      cleanup: cleanupFirebaseChat,
+      joinQueue: async (myGroups, clientId) => {
+        cleanupFirebaseChat();
+        const groupsToCheck = Array.isArray(myGroups) ? myGroups.filter(Boolean) : [];
+        if (!groupsToCheck.length) return;
+
+        const now = Date.now();
+        let matchedPeer = null;
+
+        for (const grp of groupsToCheck) {
+          const queueKey = encodeURIComponent(grp.toLowerCase().replace(/\s+/g, '-'));
+          const queuePath = `fallback_queue/${queueKey}`;
+          const snap = await get(ref(db, queuePath));
+          const waitingMap = snap.val() || {};
+
+          for (const [peerId, info] of Object.entries(waitingMap)) {
+            if (peerId === clientId || !info) continue;
+            if (now - (info.joinedAt || 0) > 45000) continue;
+            const peerGroups = Array.isArray(info.fandoms) ? info.fandoms : [];
+            const shared = groupsToCheck.filter((g) => peerGroups.includes(g));
+            if (shared.length > 0) {
+              matchedPeer = { peerId, shared, queuePath };
+              break;
+            }
+          }
+          if (matchedPeer) break;
+        }
+
+        if (matchedPeer) {
+          const roomId = `fb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          await remove(ref(db, `${matchedPeer.queuePath}/${matchedPeer.peerId}`)).catch(() => {});
+          await set(ref(db, `fallback_invites/${matchedPeer.peerId}`), {
+            roomId,
+            sharedGroups: matchedPeer.shared,
+            createdAt: Date.now()
+          });
+          attachToFirebaseRoom(roomId, matchedPeer.shared, clientId);
+          return;
+        }
+
+        const primaryQueueKey = encodeURIComponent(groupsToCheck[0].toLowerCase().replace(/\s+/g, '-'));
+        const primaryQueuePath = `fallback_queue/${primaryQueueKey}`;
+
+        fbMyQueueRef = ref(db, `${primaryQueuePath}/${clientId}`);
+        await set(fbMyQueueRef, { fandoms: groupsToCheck, joinedAt: Date.now() });
+        onDisconnect(fbMyQueueRef).remove().catch(() => {});
+
+        const myInviteRef = ref(db, `fallback_invites/${clientId}`);
+        onDisconnect(myInviteRef).remove().catch(() => {});
+
+        const unsubInvite = onValue(myInviteRef, (inviteSnap) => {
+          const invite = inviteSnap.val();
+          if (invite && invite.roomId && !fbMatchedRoomId) {
+            remove(myInviteRef).catch(() => {});
+            attachToFirebaseRoom(invite.roomId, invite.sharedGroups || groupsToCheck, clientId);
+          }
+        });
+        fbUnsubscribes.push(unsubInvite);
+      },
+
+      setTyping: async (roomId, isTyping, clientId) => {
+        const target = roomId || fbMatchedRoomId;
+        if (!target) return;
+        await set(ref(db, `fallback_rooms/${target}/status/typing/${clientId}`), Boolean(isTyping)).catch(() => {});
+      },
+
+      sendMessage: async (roomId, payload, clientId) => {
+        const target = roomId || fbMatchedRoomId;
+        if (!target || !payload) return;
+        const msgData = typeof payload === 'object' && payload.type === 'sticker'
+          ? { senderId: clientId, type: 'sticker', src: payload.src, sentAt: Date.now() }
+          : { senderId: clientId, type: 'text', text: String(payload), sentAt: Date.now() };
+        await push(ref(db, `fallback_rooms/${target}/messages`), msgData);
+      },
+
+      sendSkip: async (roomId, clientId) => {
+        const target = roomId || fbMatchedRoomId;
+        if (target) {
+          await set(ref(db, `fallback_rooms/${target}/status/skippedBy`), clientId).catch(() => {});
+        }
+        cleanupFirebaseChat();
+      }
+    };
+  </script>
+<script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+  <script>
+    const ABLY_API_KEY = "wj05Kw.YM5uhg:OUi2hAoCyADKAachtBL7vBCR_HQYgXwNaNasU3YHDvI";
+    const myClientId = "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+
+    let ablyClient = null;
+    let useFirebaseFallback = false;
+    let activeRoomChannel = null;
+    let activeQueueChannels = [];
+    let matchedRoomId = null;
+
+    try {
+      if (window.Ably) {
+        ablyClient = new Ably.Realtime({ key: ABLY_API_KEY, disconnectedRetryTimeout: 4000 });
+        ablyClient.connection.on(["failed", "suspended"], () => {
+          useFirebaseFallback = true;
+        });
+      } else {
+        useFirebaseFallback = true;
+      }
+    } catch (_) {
+      useFirebaseFallback = true;
+    }
+
+    function isAblyReady() {
+      if (useFirebaseFallback || !ablyClient) return false;
+      const st = ablyClient.connection.state;
+      return st !== "failed" && st !== "suspended" && st !== "closed";
+    }
+
+    function cleanupAblySession() {
+      activeQueueChannels.forEach((ch) => {
+        try { ch.unsubscribe(); } catch (_) {}
       });
-      const typingAllRef = ref(db, `rooms/${roomId}/typing`);
-      stopTypingWatch = onValue(typingAllRef, (snap) => {
-        const typingMap = snap.val() || {};
-        const peerIsTyping = Object.entries(typingMap).some(
-          ([uid, state]) => uid !== myClientId && Boolean(state)
-        );
-        if (typeof window.__biasSetStrangerTyping === 'function') {
-          window.__biasSetStrangerTyping(peerIsTyping);
+      activeQueueChannels = [];
+
+      if (activeRoomChannel) {
+        try { activeRoomChannel.unsubscribe(); } catch (_) {}
+        activeRoomChannel = null;
+      }
+      matchedRoomId = null;
+      window.__biasCurrentRoomId = null;
+      if (window.__FIREBASE_FALLBACK_CHAT) {
+        window.__FIREBASE_FALLBACK_CHAT.cleanup();
+      }
+    }
+
+    function attachToAblyRoom(roomId, sharedGroups) {
+      activeQueueChannels.forEach((ch) => {
+        try { ch.unsubscribe(); } catch (_) {}
+      });
+      activeQueueChannels = [];
+
+      matchedRoomId = roomId;
+      window.__biasCurrentRoomId = roomId;
+
+      const label = sharedGroups && sharedGroups.length
+        ? sharedGroups.join(" · ")
+        : (window.__biasSelectedFandoms || []).join(" · ");
+
+      if (typeof window.__biasSetChatState === "function") {
+        window.__biasSetChatState("matched", { fandom: label, sharedGroups });
+      }
+
+      activeRoomChannel = ablyClient.channels.get("bias-room-" + roomId);
+      activeRoomChannel.subscribe("chat-msg", (event) => {
+        const msg = event.data || {};
+        if (msg.senderId === myClientId) return;
+        if (msg.type === "sticker" && msg.src && typeof window.__biasAppendMessage === "function") {
+          window.__biasAppendMessage("stranger", { type: "sticker", src: msg.src });
+        } else if (msg.text && typeof window.__biasAppendMessage === "function") {
+          window.__biasAppendMessage("stranger", msg.text);
+        }
+      });
+
+      activeRoomChannel.subscribe("typing", (event) => {
+        const info = event.data || {};
+        if (info.senderId !== myClientId && typeof window.__biasSetStrangerTyping === "function") {
+          window.__biasSetStrangerTyping(Boolean(info.isTyping));
+        }
+      });
+
+      activeRoomChannel.subscribe("skip", (event) => {
+        const info = event.data || {};
+        if (info.senderId !== myClientId) {
+          if (activeRoomChannel) {
+            activeRoomChannel.unsubscribe();
+            activeRoomChannel = null;
+          }
+          matchedRoomId = null;
+          window.__biasCurrentRoomId = null;
+          if (typeof window.__biasOnPeerSkipped === "function") {
+            window.__biasOnPeerSkipped();
+          }
         }
       });
     }
@@ -3062,138 +3203,160 @@
     window.REAL_CHAT_ADAPTER = {
       enabled: true,
       joinFandomQueue: async (fandomList) => {
-        clearFirebaseSession();
-        window.__biasCurrentRoomId = null;
-
+        cleanupAblySession();
         const myGroups = Array.isArray(fandomList) ? fandomList : [fandomList].filter(Boolean);
         window.__biasSelectedFandoms = myGroups;
         if (!myGroups.length) return;
 
-        const queueRef = ref(db, `waiting_queue/${myClientId}`);
-        activeQueueRef = queueRef;
-        await set(queueRef, {
-          clientId: myClientId,
-          fandoms: myGroups,
-          matchedRoomId: null,
-          sharedGroups: null,
-          createdAt: Date.now()
-        });
-        onDisconnect(queueRef).remove().catch(() => {});
-
-        stopRoomWatch = onValue(queueRef, (snap) => {
-          const me = snap.val();
-          if (me && me.matchedRoomId) {
-            enterMatchedRoom(me.matchedRoomId, me.sharedGroups || myGroups);
+        // Nếu Ably lỗi hoặc chạm trần -> tự chuyển sang Firebase
+        if (!isAblyReady()) {
+          if (window.__FIREBASE_FALLBACK_CHAT) {
+            await window.__FIREBASE_FALLBACK_CHAT.joinQueue(myGroups, myClientId);
           }
-        });
+          return;
+        }
 
-        const allQueueRef = ref(db, 'waiting_queue');
-        stopQueueWatch = onValue(allQueueRef, async (snap) => {
-          if (window.__biasCurrentRoomId) return;
-          const allWaiting = snap.val() || {};
-          const candidates = Object.values(allWaiting).filter(
-            (peer) =>
-              peer &&
-              peer.clientId &&
-              peer.clientId !== myClientId &&
-              !peer.matchedRoomId &&
-              hasAtLeastOneCommonGroup(myGroups, peer.fandoms || [])
-          );
+        let switchedToFallback = false;
+        const fallbackTimer = setTimeout(async () => {
+          if (!matchedRoomId && !switchedToFallback) {
+            switchedToFallback = true;
+            cleanupAblySession();
+            if (window.__FIREBASE_FALLBACK_CHAT) {
+              await window.__FIREBASE_FALLBACK_CHAT.joinQueue(myGroups, myClientId);
+            }
+          }
+        }, 4500);
 
-          if (!candidates.length) return;
-          candidates.sort((a, b) => String(a.clientId).localeCompare(String(b.clientId)));
-          const chosenPeer = candidates[0];
-          if (myClientId.localeCompare(chosenPeer.clientId) > 0) return;
+        activeQueueChannels = myGroups.map((grp) => {
+          const queueName = "bias-queue-" + encodeURIComponent(grp.toLowerCase().replace(/\s+/g, "-"));
+          const ch = ablyClient.channels.get(queueName);
 
-          const shared = myGroups.filter((g) => (chosenPeer.fandoms || []).includes(g));
-          const roomId = `room_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-
-          await set(ref(db, `rooms/${roomId}`), {
-            status: 'active',
-            users: [myClientId, chosenPeer.clientId],
-            sharedGroups: shared,
-            createdAt: Date.now()
+          ch.on("failed", async () => {
+            useFirebaseFallback = true;
+            if (!matchedRoomId && !switchedToFallback) {
+              switchedToFallback = true;
+              clearTimeout(fallbackTimer);
+              cleanupAblySession();
+              if (window.__FIREBASE_FALLBACK_CHAT) {
+                await window.__FIREBASE_FALLBACK_CHAT.joinQueue(myGroups, myClientId);
+              }
+            }
           });
 
-          await update(ref(db, `waiting_queue/${chosenPeer.clientId}`), {
-            matchedRoomId: roomId,
-            sharedGroups: shared
+          ch.subscribe("match-invite", (event) => {
+            if (matchedRoomId) return;
+            const invite = event.data || {};
+            if (invite.targetId === myClientId && invite.roomId) {
+              clearTimeout(fallbackTimer);
+              const inviteShared = Array.isArray(invite.sharedGroups) && invite.sharedGroups.length
+                ? invite.sharedGroups.filter((g) => myGroups.includes(g))
+                : [grp];
+              attachToAblyRoom(invite.roomId, inviteShared.length ? inviteShared : [grp]);
+            }
           });
 
-          await enterMatchedRoom(roomId, shared);
+          ch.subscribe("waiting-ping", (event) => {
+            if (matchedRoomId) return;
+            const peer = event.data || {};
+            if (!peer.clientId || peer.clientId === myClientId) return;
+            const peerGroups = Array.isArray(peer.fandoms) ? peer.fandoms : [];
+            const shared = myGroups.filter((g) => peerGroups.includes(g));
+            if (!shared.length) return;
+
+            if (myClientId.localeCompare(peer.clientId) < 0) {
+              clearTimeout(fallbackTimer);
+              const roomId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+              ch.publish("match-invite", {
+                targetId: peer.clientId,
+                roomId,
+                sharedGroups: shared
+              });
+              attachToAblyRoom(roomId, shared);
+            }
+          });
+
+          return ch;
         });
+
+        const announceWaiting = () => {
+          if (matchedRoomId || switchedToFallback || !isAblyReady()) return;
+          activeQueueChannels.forEach((ch) => {
+            ch.publish("waiting-ping", {
+              clientId: myClientId,
+              fandoms: myGroups
+            });
+          });
+        };
+
+        announceWaiting();
+        const pingTimer = setInterval(() => {
+          if (matchedRoomId || switchedToFallback) {
+            clearInterval(pingTimer);
+            return;
+          }
+          announceWaiting();
+        }, 2500);
       },
 
       setTyping: async (roomId, isTyping) => {
-        if (!roomId) return;
-        const myTypingRef = ref(db, `rooms/${roomId}/typing/${myClientId}`);
-        activeTypingRef = myTypingRef;
-        if (isTyping) {
-          await set(myTypingRef, true).catch(() => {});
-          onDisconnect(myTypingRef).remove().catch(() => {});
-        } else {
-          await remove(myTypingRef).catch(() => {});
+        const targetRoom = roomId || matchedRoomId || window.__biasCurrentRoomId;
+        if (!targetRoom) return;
+        if (String(targetRoom).startsWith("fb_") && window.__FIREBASE_FALLBACK_CHAT) {
+          await window.__FIREBASE_FALLBACK_CHAT.setTyping(targetRoom, isTyping, myClientId);
+          return;
+        }
+        if (isAblyReady()) {
+          ablyClient.channels.get("bias-room-" + targetRoom).publish("typing", {
+            senderId: myClientId,
+            isTyping: Boolean(isTyping)
+          });
         }
       },
 
       sendMessage: async (roomId, payload) => {
-        if (!roomId || !payload) return;
-        const msgsRef = ref(db, `rooms/${roomId}/messages`);
-        const newMsgRef = push(msgsRef);
-        seenMessageIds.add(newMsgRef.key);
-
-        if (typeof payload === 'object' && payload.type === 'sticker' && payload.src) {
-          await set(newMsgRef, {
+        const targetRoom = roomId || matchedRoomId || window.__biasCurrentRoomId;
+        if (!targetRoom || !payload) return;
+        if (String(targetRoom).startsWith("fb_") && window.__FIREBASE_FALLBACK_CHAT) {
+          await window.__FIREBASE_FALLBACK_CHAT.sendMessage(targetRoom, payload, myClientId);
+          return;
+        }
+        const ch = ablyClient.channels.get("bias-room-" + targetRoom);
+        if (typeof payload === "object" && payload.type === "sticker" && payload.src) {
+          ch.publish("chat-msg", {
             senderId: myClientId,
-            type: 'sticker',
+            type: "sticker",
             src: payload.src,
             sentAt: Date.now()
           });
           return;
         }
-
-        await set(newMsgRef, {
+        ch.publish("chat-msg", {
           senderId: myClientId,
-          type: 'text',
+          type: "text",
           text: String(payload),
           sentAt: Date.now()
         });
       },
 
       sendSkip: async (roomId) => {
-        if (roomId) {
-          await update(ref(db, `rooms/${roomId}`), {
-            status: 'skipped',
-            skippedBy: myClientId,
-            skippedAt: Date.now()
-          }).catch(() => {});
+        const targetRoom = roomId || matchedRoomId || window.__biasCurrentRoomId;
+        if (targetRoom && String(targetRoom).startsWith("fb_") && window.__FIREBASE_FALLBACK_CHAT) {
+          await window.__FIREBASE_FALLBACK_CHAT.sendSkip(targetRoom, myClientId);
+          cleanupAblySession();
+          return;
         }
-        clearFirebaseSession();
-        window.__biasCurrentRoomId = null;
+        if (targetRoom && isAblyReady()) {
+          ablyClient.channels.get("bias-room-" + targetRoom).publish("skip", {
+            senderId: myClientId
+          });
+        }
+        cleanupAblySession();
       },
 
       leaveSession: async (roomId) => {
-        if (roomId) {
-          await update(ref(db, `rooms/${roomId}`), {
-            status: 'skipped',
-            skippedBy: myClientId,
-            skippedAt: Date.now()
-          }).catch(() => {});
-        }
-        clearFirebaseSession();
-        window.__biasCurrentRoomId = null;
+        await window.REAL_CHAT_ADAPTER.sendSkip(roomId);
       }
     };
-
-    window.addEventListener('beforeunload', () => {
-      if (activeQueueRef) {
-        remove(activeQueueRef).catch(() => {});
-      }
-      if (activeTypingRef) {
-        remove(activeTypingRef).catch(() => {});
-      }
-      remove(myPresenceRef).catch(() => {});
-    });
   </script>
 </body>
 </html>
